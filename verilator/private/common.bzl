@@ -151,6 +151,11 @@ def _only_hpp(f):
         return f.path
     return None
 
+def _only_classes_mk(f):
+    if f.basename.endswith("_classes.mk"):
+        return f.path
+    return None
+
 def _dedupe_preserve_order(items):
     """Return unique non-empty strings while preserving first-seen order."""
     seen = {}
@@ -297,13 +302,18 @@ def verilator_env(verilator_toolchain):
         env["VERILATOR_AVOID_NONDETERMINISTIC_OUTPUTS"] = "1"
     return env
 
-def copy_generated_cpp_and_hpp(ctx, generated_dir, output_stem = None):
+def copy_generated_cpp_and_hpp(ctx, generated_dir, output_stem = None, allow_unity_build = True):
     """Split generated tree artifacts into C++ sources and public headers.
+
+    When `<prefix>_classes.mk` is present, compilation units follow Verilator's
+    native build plan (using `.cpp.inc` textual includes in `cpp` for unity and
+    `--output-groups` builds) while keeping `hpp` restricted to header files.
 
     Args:
         ctx: Rule context.
         generated_dir: Tree artifact containing Verilator-generated outputs.
         output_stem: Optional output name prefix used for the copied trees.
+        allow_unity_build: Whether small models may be merged into `<prefix>__ALL.cpp`.
 
     Returns:
         A struct with `cpp` and `hpp` tree artifacts.
@@ -315,8 +325,11 @@ def copy_generated_cpp_and_hpp(ctx, generated_dir, output_stem = None):
     cp_args = ctx.actions.args()
     cp_args.add(generated_cpp.path, format = "--src_output=%s")
     cp_args.add(generated_hpp.path, format = "--hdr_output=%s")
+    if not allow_unity_build:
+        cp_args.add("--allow_unity_build=0")
     cp_args.add_all([generated_dir], map_each = _only_cpp, format_each = "--src=%s")
     cp_args.add_all([generated_dir], map_each = _only_hpp, format_each = "--hdr=%s")
+    cp_args.add_all([generated_dir], map_each = _only_classes_mk, format_each = "--classes=%s")
 
     ctx.actions.run(
         mnemonic = "VerilatorCopyTree",

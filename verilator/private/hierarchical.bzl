@@ -152,7 +152,12 @@ def _compile_hierarchy_node(ctx, verilator_toolchain, root_module_top, node_name
             [node_name + ".sv"],
         )
 
-    copied_outputs = copy_generated_cpp_and_hpp(ctx, generated_dir, output_stem = output_stem)
+    copied_outputs = copy_generated_cpp_and_hpp(
+        ctx,
+        generated_dir,
+        output_stem = output_stem,
+        allow_unity_build = ctx.attr.allow_unity_build,
+    )
     defines = trace_defines(trace_mode)
     deps = timing_deps(
         ctx,

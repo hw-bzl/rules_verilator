@@ -10,6 +10,7 @@ Bazel rules for Verilator-based SystemVerilog simulation using the Bazel Central
 - Uses BCR Verilator for better reproducibility and version management
 - Supports both C++ and SystemC output
 - Support incremental hierarchical builds
+- Native Verilator unity builds and `--output-groups` support
 - Optional waveform tracing support
 - Repo-wide `verilator --lint-only` aspect
 
@@ -226,6 +227,13 @@ verilog_library(
 ```
 
 Targets without a `top_module` are skipped automatically — they can't be linted in isolation.
+
+### Unity Builds and Output Grouping
+
+Flat `verilator_cc_library` targets automatically follow Verilator's native compilation plan:
+
+- **Automatic Unity Builds**: When Verilator selects single-unit mode for a small design, `rules_verilator` automatically merges the model sources into `<prefix>__ALL.cpp` via textual includes to avoid repeated header parsing (while keeping `--main` and DPI export wrappers isolated so static-library linking semantics remain unchanged). When a design is large enough for Verilator to enable parallel builds, files are compiled in parallel automatically. If embedded C++ code (e.g. via `` `systemc_imp_header `` or `$c`) relies on separate translation unit boundaries, set `allow_unity_build = False` on `verilator_cc_library` to opt out.
+- **Optional Output Grouping**: For large split designs where you want to tune C++ compile parallelism via Verilator's `--output-split` / `--output-groups`, pass them in `vopts` as usual.
 
 ## Key Differences from rules_hdl
 
