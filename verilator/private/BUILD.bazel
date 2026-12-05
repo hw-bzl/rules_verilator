@@ -1,9 +1,23 @@
-load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+cc_library(
+    name = "verilator_copy_tree_lib",
+    srcs = [
+        "classes_mk.cc",
+        "verilator_copy_tree.cc",
+    ],
+    hdrs = [
+        "classes_mk.h",
+        "verilator_copy_tree.h",
+    ],
+    visibility = ["//verilator/tests:__subpackages__"],
+)
 
 cc_binary(
     name = "verilator_copy_tree",
-    srcs = ["verilator_copy_tree.cc"],
+    srcs = ["verilator_copy_tree_main.cc"],
     visibility = ["//visibility:public"],
+    deps = [":verilator_copy_tree_lib"],
 )
 
 cc_binary(

@@ -81,7 +81,11 @@ def _verilator_cc_library_impl(ctx):
         env = verilator_env(verilator_toolchain),
     )
 
-    copied_outputs = copy_generated_cpp_and_hpp(ctx, verilator_output)
+    copied_outputs = copy_generated_cpp_and_hpp(
+        ctx,
+        verilator_output,
+        allow_unity_build = ctx.attr.allow_unity_build,
+    )
     defines = trace_defines(trace_mode)
     deps = timing_deps(
         ctx,
@@ -104,6 +108,13 @@ def _verilator_cc_library_impl(ctx):
 verilator_cc_library = rule(
     implementation = _verilator_cc_library_impl,
     attrs = {
+        "allow_unity_build": attr.bool(
+            doc = "Allow Verilator's unity-build plan (`<prefix>__ALL.cpp`) when Verilator " +
+                  "selects single-unit mode. Set to `False` to force separate per-file " +
+                  "compilation (for example when embedded C++ via `` `systemc_imp_header `` " +
+                  "defines file-local static symbols).",
+            default = True,
+        ),
         "copts": attr.string_list(
             doc = "List of additional compilation flags",
             default = [],
